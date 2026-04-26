@@ -1,0 +1,101 @@
+{
+  "api_settings": {
+    "base_url_v2": "https://mavi-backend.memories.ai/serve/api/v2",
+    "base_url_v1": "https://api.memories.ai/serve/api/v1",
+    "timeout_seconds": 60,
+    "max_retries": 3,
+    "retry_delay": 1.0
+  },
+  "rate_limiting": {
+    "requests_per_minute": 60,
+    "burst_limit": 10,
+    "respect_headers": true
+  },
+  "caching": {
+    "enabled": true,
+    "cache_duration_seconds": 3600,
+    "max_cache_size_mb": 100,
+    "cache_directory": "~/.cache/video_intelligence_suite"
+  },
+  "analysis_defaults": {
+    "analysis_type": "standard",
+    "include_visual_analysis": true,
+    "include_audio_analysis": true,
+    "transcript_language": "auto",
+    "summary_length": "medium"
+  },
+  "platform_settings": {
+    "tiktok": {
+      "max_video_length": 180,
+      "optimal_duration_range": [15, 30],
+      "trending_threshold_views": 100000,
+      "engagement_rate_benchmark": 0.08
+    },
+    "instagram": {
+      "max_video_length": 90,
+      "optimal_duration_range": [30, 60],
+      "trending_threshold_views": 50000,
+      "engagement_rate_benchmark": 0.06
+    },
+    "youtube": {
+      "max_video_length": "unlimited",
+      "optimal_duration_range": [300, 600],
+      "trending_threshold_views": 1000000,
+      "engagement_rate_benchmark": 0.04,
+      "analyze_comments": false,
+      "analyze_chapters": true
+    },
+    "twitter": {
+      "max_video_length": 140,
+      "optimal_duration_range": [10, 30],
+      "trending_threshold_views": 10000,
+      "engagement_rate_benchmark": 0.05
+    }
+  },
+  "workflow_settings": {
+    "auto_save_results": true,
+    "notification_webhook": null,
+    "report_schedule": "weekly",
+    "batch_processing_size": 10,
+    "parallel_processing": true,
+    "max_concurrent_requests": 5
+  },
+  "user_preferences": {
+    "default_platforms": ["tiktok", "instagram"],
+    "preferred_analysis_depth": "standard",
+    "auto_categorization": true,
+    "generate_summaries": true,
+    "export_format": "json",
+    "timezone": "UTC"
+  },
+  "enterprise_features": {
+    "enable_audit_logging": false,
+    "data_retention_days": 90,
+    "enable_user_management": false,
+    "custom_model_endpoints": {},
+    "webhook_security": {
+      "verify_signatures": true,
+      "allowed_ips": []
+    }
+  },
+  "logging": {
+    "level": "INFO",
+    "log_file": "~/.logs/video_intelligence_suite.log",
+    "max_log_size_mb": 10,
+    "backup_count": 5,
+    "log_api_requests": false,
+    "log_analysis_results": false
+  },
+  "security": {
+    "mask_api_keys_in_logs": true,
+    "encrypt_cached_data": false,
+    "verify_ssl": true,
+    "allowed_domains": [
+      "tiktok.com",
+      "instagram.com",
+      "youtube.com",
+      "twitter.com",
+      "x.com"
+    ]
+  }
+}

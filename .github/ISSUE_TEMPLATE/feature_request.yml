@@ -1,0 +1,167 @@
+name: ✨ Feature Request
+description: Suggest a new feature or improvement for the Video Intelligence Suite
+title: "[Feature] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a new feature! 
+        
+        We appreciate your ideas for improving the Video Intelligence Suite.
+
+  - type: dropdown
+    id: user-type
+    attributes:
+      label: User Type
+      description: Which user type would this feature primarily benefit?
+      options:
+        - Marketer/Agency
+        - Media Company/Enterprise
+        - Content Creator/Influencer
+        - Everyday User
+        - All users
+        - Developer/Integrator
+    validations:
+      required: true
+
+  - type: dropdown
+    id: feature-area
+    attributes:
+      label: Feature Area
+      description: What area of the suite does this feature relate to?
+      options:
+        - Video Analysis
+        - Creator Intelligence
+        - Content Management
+        - Performance Analytics
+        - Workflow Automation
+        - API Integration
+        - CLI Interface
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this feature solve?
+      placeholder: |
+        Describe the specific problem or pain point that users currently experience.
+        
+        Example: "As a marketer, I need to quickly compare multiple influencers side-by-side to make informed partnership decisions, but currently I have to analyze each one individually which is time-consuming."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe your proposed solution
+      placeholder: |
+        Describe how you envision this feature working.
+        
+        Example: "Add a 'compare creators' feature that allows selecting multiple creators and displays their key metrics (engagement rate, follower count, content themes) in a side-by-side comparison table."
+    validations:
+      required: true
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use Case Examples
+      description: Provide specific examples of how this feature would be used
+      placeholder: |
+        Give 2-3 concrete examples of when and how this feature would be used.
+        
+        Example:
+        1. Campaign planning: Compare 5 fitness influencers to select the best 2 for a supplement campaign
+        2. Competitive analysis: Compare our client's performance against their top 3 competitors
+        3. Budget planning: Compare creators in different price ranges to optimize campaign ROI
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How important is this feature to you?
+      options:
+        - High - This would significantly improve my workflow
+        - Medium - This would be a nice improvement
+        - Low - This would be a minor convenience
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative Solutions
+      description: Are there any alternative solutions or workarounds you've considered?
+      placeholder: |
+        Describe any workarounds you currently use or alternative approaches you've considered.
+        
+        Example: "Currently I export data to Excel and create manual comparison charts, but this takes 30+ minutes and doesn't update automatically."
+
+  - type: textarea
+    id: technical-considerations
+    attributes:
+      label: Technical Considerations
+      description: Any technical aspects or implementation ideas? (Optional)
+      placeholder: |
+        If you have technical background, feel free to share implementation ideas, API considerations, or technical constraints.
+
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Relevant Platforms
+      description: Which social media platforms should this feature support?
+      options:
+        - TikTok
+        - Instagram
+        - YouTube
+        - Twitter
+        - All platforms
+        - Platform agnostic
+      multiple: true
+
+  - type: textarea
+    id: mockup
+    attributes:
+      label: Mockups or Examples
+      description: Any mockups, screenshots, or links to similar features elsewhere?
+      placeholder: |
+        If you have mockups, wireframes, or examples of similar features in other tools, please share them here.
+        You can drag and drop images directly into this field.
+
+  - type: input
+    id: timeline
+    attributes:
+      label: Desired Timeline
+      description: When would you need this feature? (Optional)
+      placeholder: "No rush / Next quarter / ASAP for upcoming campaign"
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      description: Would you be interested in contributing to this feature?
+      options:
+        - label: I would be willing to contribute code for this feature
+        - label: I would be willing to help with testing
+        - label: I would be willing to help with documentation
+        - label: I would be willing to provide feedback during development
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      description: Please confirm the following
+      options:
+        - label: I have searched for similar feature requests before creating this one
+          required: true
+        - label: I have provided clear use cases and examples
+          required: true
+        - label: This feature aligns with the Video Intelligence Suite's mission
+          required: true
