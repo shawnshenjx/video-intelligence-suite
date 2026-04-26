@@ -18,6 +18,19 @@ from .media import MediaIntelligence
 from .content import ContentCreatorTools
 from .workflows import VideoWorkflows
 
+
+def _save_or_print(result: Dict[str, Any], output: str, formatter=None) -> None:
+    """Write result to file or print to stdout."""
+    if output:
+        with open(output, 'w') as f:
+            json.dump(result, f, indent=2)
+        print(f"Saved to {output}")
+    elif formatter:
+        formatter(result)
+    else:
+        print(json.dumps(result, indent=2))
+
+
 def get_api_keys():
     """Get API keys from environment variables."""
     api_key = os.getenv("MEMORIES_API_KEY")
@@ -32,203 +45,129 @@ def get_api_keys():
     return api_key, v1_api_key
 
 async def analyze_video(args):
-    """Analyze a video from URL."""
     api_key, _ = get_api_keys()
     vi = VideoIntelligence(api_key=api_key)
-    
-    try:
-        result = await vi.analyze_social_video(
-            video_url=args.url,
-            analysis_type=args.analysis_type
-        )
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Analysis saved to {args.output}")
-        else:
-            print(json.dumps(result, indent=2))
-    
-    except Exception as e:
-        print(f"Error analyzing video: {e}")
-        sys.exit(1)
+    result = await vi.analyze_social_video(args.url, args.analysis_type)
+    _save_or_print(result, args.output)
 
 async def chat_video(args):
-    """Chat with a video."""
     api_key, _ = get_api_keys()
     vi = VideoIntelligence(api_key=api_key)
-    
-    try:
-        result = await vi.chat_with_video(args.url, args.question)
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Response saved to {args.output}")
-        else:
-            answer = result.get('answer', 'No answer available')
-            print(f"Q: {args.question}")
-            print(f"A: {answer}")
-    
-    except Exception as e:
-        print(f"Error chatting with video: {e}")
-        sys.exit(1)
+    result = await vi.chat_with_video(args.url, args.question)
+
+    def fmt(r):
+        print(f"Q: {args.question}")
+        print(f"A: {r.get('answer', 'No answer available')}")
+
+    _save_or_print(result, args.output, fmt)
 
 async def search_creators(args):
-    """Search for creators by niche."""
     api_key, _ = get_api_keys()
     marketing = MarketingIntelligence(api_key=api_key)
-    
-    try:
-        result = await marketing.search_creators_by_niche(
-            niche=args.niche,
-            platform=args.platform,
-            follower_range=args.follower_range,
-            location=args.location
-        )
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Creator search results saved to {args.output}")
-        else:
-            creators = result.get('creators', [])
-            print(f"Found {len(creators)} creators in {args.niche}:")
-            for i, creator in enumerate(creators[:10], 1):
-                print(f"{i:2d}. @{creator.get('handle', 'unknown')}")
-                print(f"     Followers: {creator.get('followers', 'N/A')}")
-                print(f"     Engagement: {creator.get('engagement_rate', 0):.2%}")
-                print()
-    
-    except Exception as e:
-        print(f"Error searching creators: {e}")
-        sys.exit(1)
+    result = await marketing.search_creators_by_niche(
+        niche=args.niche,
+        platform=args.platform,
+        follower_range=args.follower_range,
+        location=args.location,
+    )
+
+    def fmt(r):
+        creators = r.get('creators', [])
+        print(f"Found {len(creators)} creators in {args.niche}:")
+        for i, creator in enumerate(creators[:10], 1):
+            print(f"{i:2d}. @{creator.get('handle', 'unknown')}")
+            print(f"     Followers: {creator.get('followers', 'N/A')}")
+            print(f"     Engagement: {creator.get('engagement_rate', 0):.2%}")
+            print()
+
+    _save_or_print(result, args.output, fmt)
 
 async def screen_influencer(args):
-    """Screen an influencer."""
     api_key, _ = get_api_keys()
     marketing = MarketingIntelligence(api_key=api_key)
-    
-    try:
-        result = await marketing.screen_influencer(
-            creator_handle=args.username,
-            platform=args.platform,
-            analysis_depth=args.depth
-        )
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Screening results saved to {args.output}")
+    result = await marketing.screen_influencer(
+        creator_handle=args.username,
+        platform=args.platform,
+        analysis_depth=args.depth,
+    )
+
+    def fmt(r):
+        brand_safety = r.get('brand_safety', {})
+        performance = r.get('performance_analysis', {})
+        content = r.get('content_analysis', {})
+        print(f"Influencer Screening Report: @{args.username}")
+        print("=" * 50)
+        print(f"Brand Safety Score: {brand_safety.get('overall_score', 'N/A')}/10")
+        print(f"Engagement Rate: {performance.get('engagement_rate', 0):.2%}")
+        print(f"Content Quality: {content.get('quality_score', 'N/A')}/10")
+        print(f"Follower Count: {performance.get('follower_count', 'N/A'):,}")
+        issues = brand_safety.get('issues', [])
+        if issues:
+            print("\nBrand Safety Issues:")
+            for issue in issues:
+                print(f"  - {issue}")
         else:
-            brand_safety = result.get('brand_safety', {})
-            performance = result.get('performance_analysis', {})
-            content = result.get('content_analysis', {})
-            
-            print(f"Influencer Screening Report: @{args.username}")
-            print("=" * 50)
-            print(f"Brand Safety Score: {brand_safety.get('overall_score', 'N/A')}/10")
-            print(f"Engagement Rate: {performance.get('engagement_rate', 0):.2%}")
-            print(f"Content Quality: {content.get('quality_score', 'N/A')}/10")
-            print(f"Follower Count: {performance.get('follower_count', 'N/A'):,}")
-            
-            issues = brand_safety.get('issues', [])
-            if issues:
-                print(f"\nBrand Safety Issues:")
-                for issue in issues:
-                    print(f"  - {issue}")
-            else:
-                print(f"\nNo significant brand safety issues found.")
-    
-    except Exception as e:
-        print(f"Error screening influencer: {e}")
-        sys.exit(1)
+            print("\nNo significant brand safety issues found.")
+
+    _save_or_print(result, args.output, fmt)
 
 async def generate_script(args):
-    """Generate video script."""
     api_key, _ = get_api_keys()
     content = ContentCreatorTools(api_key=api_key)
-    
-    try:
-        result = await content.generate_video_script(
-            topic=args.topic,
-            platform=args.platform,
-            duration=args.duration,
-            style=args.style,
-            target_audience=args.audience
-        )
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Script saved to {args.output}")
-        else:
-            print(f"Video Script: {result['topic']}")
-            print("=" * 50)
-            print(f"Platform: {result['platform']}")
-            print(f"Duration: {result['duration']} seconds")
-            print(f"Style: {result['style']}")
-            print()
-            print("Full Script:")
-            print(result['full_script'])
-            print()
-            
-            # Show optimization elements
-            optimization = result.get('optimization_elements', {})
-            hashtags = optimization.get('hashtags', [])
-            if hashtags:
-                print(f"Recommended Hashtags: {' '.join(hashtags[:10])}")
-            
-            posting_time = optimization.get('posting_time', '')
-            if posting_time:
-                print(f"Best Posting Time: {posting_time}")
-    
-    except Exception as e:
-        print(f"Error generating script: {e}")
-        sys.exit(1)
+    result = await content.generate_video_script(
+        topic=args.topic,
+        platform=args.platform,
+        duration=args.duration,
+        style=args.style,
+        target_audience=args.audience,
+    )
+
+    def fmt(r):
+        print(f"Video Script: {r['topic']}")
+        print("=" * 50)
+        print(f"Platform: {r['platform']}")
+        print(f"Duration: {r['duration']} seconds")
+        print(f"Style: {r['style']}")
+        print()
+        print("Full Script:")
+        print(r['full_script'])
+        print()
+        optimization = r.get('optimization_elements', {})
+        hashtags = optimization.get('hashtags', [])
+        if hashtags:
+            print(f"Recommended Hashtags: {' '.join(hashtags[:10])}")
+        posting_time = optimization.get('posting_time', '')
+        if posting_time:
+            print(f"Best Posting Time: {posting_time}")
+
+    _save_or_print(result, args.output, fmt)
 
 async def trend_analysis(args):
-    """Analyze trends in a niche."""
     api_key, _ = get_api_keys()
     content = ContentCreatorTools(api_key=api_key)
-    
-    try:
-        result = await content.analyze_niche_trends(
-            niche=args.niche,
-            platform=args.platform,
-            timeframe=args.timeframe
-        )
-        
-        if args.output:
-            with open(args.output, 'w') as f:
-                json.dump(result, f, indent=2)
-            print(f"Trend analysis saved to {args.output}")
-        else:
-            print(f"Trend Analysis: {args.niche} on {args.platform}")
-            print("=" * 50)
-            
-            trending_elements = result.get('trending_elements', [])
-            print("Trending Elements:")
-            for element in trending_elements[:5]:
-                print(f"  - {element['element']} (growth: +{element['usage_growth']}%)")
-            
-            hashtag_trends = result.get('hashtag_trends', [])
-            print(f"\nTrending Hashtags:")
-            for hashtag in hashtag_trends[:5]:
-                print(f"  - {hashtag['hashtag']} (growth: +{hashtag['growth']}%)")
-            
-            viral_patterns = result.get('viral_patterns', {})
-            optimal_duration = viral_patterns.get('optimal_duration', '')
-            if optimal_duration:
-                print(f"\nOptimal Duration: {optimal_duration}")
-            
-            best_times = viral_patterns.get('best_posting_times', [])
-            if best_times:
-                print(f"Best Posting Times: {', '.join(best_times)}")
-    
-    except Exception as e:
-        print(f"Error analyzing trends: {e}")
-        sys.exit(1)
+    result = await content.analyze_niche_trends(
+        niche=args.niche,
+        platform=args.platform,
+        timeframe=args.timeframe,
+    )
+
+    def fmt(r):
+        print(f"Trend Analysis: {args.niche} on {args.platform}")
+        print("=" * 50)
+        print("Trending Elements:")
+        for element in r.get('trending_elements', [])[:5]:
+            print(f"  - {element['element']} (growth: +{element['usage_growth']}%)")
+        print("\nTrending Hashtags:")
+        for hashtag in r.get('hashtag_trends', [])[:5]:
+            print(f"  - {hashtag['hashtag']} (growth: +{hashtag['growth']}%)")
+        viral_patterns = r.get('viral_patterns', {})
+        if viral_patterns.get('optimal_duration'):
+            print(f"\nOptimal Duration: {viral_patterns['optimal_duration']}")
+        best_times = viral_patterns.get('best_posting_times', [])
+        if best_times:
+            print(f"Best Posting Times: {', '.join(best_times)}")
+
+    _save_or_print(result, args.output, fmt)
 
 def health_check(args):
     """Check API connection and configuration."""
@@ -327,28 +266,36 @@ def main():
     health_parser = subparsers.add_parser('health-check', help='Check system health')
     
     args = parser.parse_args()
-    
+
     if not args.command:
         parser.print_help()
         return
-    
-    # Route to appropriate function
-    if args.command == 'analyze':
-        asyncio.run(analyze_video(args))
-    elif args.command == 'chat-video':
-        asyncio.run(chat_video(args))
-    elif args.command == 'search-creators':
-        asyncio.run(search_creators(args))
-    elif args.command == 'screen-influencer':
-        asyncio.run(screen_influencer(args))
-    elif args.command == 'generate-script':
-        asyncio.run(generate_script(args))
-    elif args.command == 'trend-analysis':
-        asyncio.run(trend_analysis(args))
-    elif args.command == 'health-check':
-        health_check(args)
-    else:
-        parser.print_help()
+
+    async_commands = {
+        'analyze': analyze_video,
+        'chat-video': chat_video,
+        'search-creators': search_creators,
+        'screen-influencer': screen_influencer,
+        'generate-script': generate_script,
+        'trend-analysis': trend_analysis,
+    }
+    sync_commands = {
+        'health-check': health_check,
+    }
+
+    try:
+        if args.command in async_commands:
+            asyncio.run(async_commands[args.command](args))
+        elif args.command in sync_commands:
+            sync_commands[args.command](args)
+        else:
+            parser.print_help()
+    except VideoIntelligenceError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+        sys.exit(1)
 
 if __name__ == '__main__':
     main()
