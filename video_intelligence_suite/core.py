@@ -7,7 +7,7 @@ import asyncio
 import time
 from typing import Dict, List, Optional, Any, Union
 from urllib.parse import urlparse
-import requests
+import aiohttp
 import json
 
 class VideoIntelligenceError(Exception):
@@ -48,11 +48,7 @@ class VideoIntelligence:
         self.v1_api_key = v1_api_key or os.getenv("MEMORIES_V1_API_KEY")
         self.base_url_v1 = "https://api.memories.ai/serve/api/v1"
         
-        # Session setup
-        self.session = requests.Session()
-        self.session.headers.update({
-            "User-Agent": "OpenClaw-Video-Intelligence-Suite/1.0"
-        })
+        self._session: Optional[aiohttp.ClientSession] = None
         
         # Platform mapping
         self.platforms = {
@@ -89,43 +85,57 @@ class VideoIntelligence:
                 if any(d in domain for d in domains):
                     return platform
             return "direct"
-        except:
+        except Exception:
             return "unknown"
-    
-    async def _make_request(self, method: str, endpoint: str, data: Dict = None, 
-                          api_version: str = "v2", timeout: int = 300) -> Dict:
+
+    async def _get_session(self) -> aiohttp.ClientSession:
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(
+                headers={"User-Agent": "OpenClaw-Video-Intelligence-Suite/1.0"}
+            )
+        return self._session
+
+    async def close(self) -> None:
+        """Close the underlying HTTP session."""
+        if self._session and not self._session.closed:
+            await self._session.close()
+
+    async def _make_request(self, method: str, endpoint: str, data: Dict = None,
+                            api_version: str = "v2", timeout: int = 300) -> Dict:
         """Make API request with appropriate configuration."""
         base_url = self.base_url_v2 if api_version == "v2" else self.base_url_v1
         url = f"{base_url.rstrip('/')}/{endpoint.lstrip('/')}"
-        
         headers = self._get_headers(api_version)
-        
+        session = await self._get_session()
+        timeout_obj = aiohttp.ClientTimeout(total=timeout)
+
         try:
             if method.upper() == "POST":
-                response = self.session.post(url, json=data, headers=headers, timeout=timeout)
+                ctx = session.post(url, json=data, headers=headers, timeout=timeout_obj)
             elif method.upper() == "GET":
-                response = self.session.get(url, headers=headers, timeout=timeout)
+                ctx = session.get(url, headers=headers, timeout=timeout_obj)
             else:
                 raise ValueError(f"Unsupported method: {method}")
-            
-            if response.status_code == 429:
-                raise APIError("Rate limit exceeded. Please wait before retrying.", 429)
-            
-            if not response.ok:
-                error_msg = f"API request failed: {response.status_code}"
-                try:
-                    error_data = response.json()
-                    if "message" in error_data:
-                        error_msg += f" - {error_data['message']}"
-                except:
-                    pass
-                raise APIError(error_msg, response.status_code)
-            
-            return response.json()
-            
-        except requests.exceptions.Timeout:
+
+            async with ctx as response:
+                if response.status == 429:
+                    raise APIError("Rate limit exceeded. Please wait before retrying.", 429)
+
+                if not response.ok:
+                    error_msg = f"API request failed: {response.status}"
+                    try:
+                        error_data = await response.json()
+                        if "message" in error_data:
+                            error_msg += f" - {error_data['message']}"
+                    except (ValueError, aiohttp.ContentTypeError):
+                        pass
+                    raise APIError(error_msg, response.status)
+
+                return await response.json()
+
+        except asyncio.TimeoutError:
             raise APIError("Request timeout. Video may be too long or API is slow.")
-        except requests.exceptions.RequestException as e:
+        except aiohttp.ClientError as e:
             raise APIError(f"Request failed: {str(e)}")
     
     # V2 API Methods (Social Media Analysis)
@@ -181,8 +191,7 @@ class VideoIntelligence:
                         {"video_url": url}
                     )
                     result["mai_analysis"] = mai_data
-                except:
-                    # MAI analysis might not be available for all videos
+                except APIError:
                     pass
             
             # Add content analysis
